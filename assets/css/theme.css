@@ -63,3 +63,57 @@ h3,
 .badge-sold {
   background-color: #8b2b2b;
 }
+
+.user-menu > .nav-link {
+    cursor: pointer;
+}
+
+.user-menu > .dropdown-menu {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity .25s ease, transform .25s ease, visibility .25s;
+}
+
+.user-menu:hover > .dropdown-menu,
+.user-menu:focus-within > .dropdown-menu {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* desktop: sit beside the name and slide leftward */
+@media (min-width: 992px) {
+    .user-menu > .dropdown-menu {
+        top: 50%;
+        right: 100%;
+        left: auto;
+        margin: 0;
+        transform: translate(20px, -50%);
+    }
+
+    .user-menu:hover > .dropdown-menu,
+    .user-menu:focus-within > .dropdown-menu {
+        transform: translate(0, -50%);
+    }
+}
+
+/* phones: take no space until opened */
+@media (max-width: 991.98px) {
+    .user-menu > .dropdown-menu {
+        display: none;
+    }
+
+    .user-menu:hover > .dropdown-menu,
+    .user-menu:focus-within > .dropdown-menu {
+        display: block;
+    }
+}
+
+.user-menu > .dropdown-menu {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    min-width: 0;
+}

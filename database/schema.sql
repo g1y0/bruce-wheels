@@ -1,7 +1,5 @@
 
 
-DROP DATABASE IF EXISTS bruce_wheels;
-
 -- For local dev, uncomment the 3 lines below if needed:
 -- DROP DATABASE IF EXISTS bruce_wheels;
 -- CREATE DATABASE bruce_wheels CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -84,18 +82,18 @@ CREATE TABLE variants (
 -- vehicles - stores the all available cars.
 -- each vehicle is linked to a variant.
 -- a variant can have multiple vehicles.
--- each vehicle can have its own vin, color, mileage, condition, and selling price.
+-- each vehicle can have its own vin, color, mileage, vehicle_condition, and selling price.
 CREATE TABLE vehicles (
-  vehicle_id   INT AUTO_INCREMENT PRIMARY KEY,
-  variant_id   INT NOT NULL,
-  vin          CHAR(17) NOT NULL UNIQUE,
-  year         SMALLINT NOT NULL,
-  color        VARCHAR(30) NOT NULL,
-  mileage_km   INT NOT NULL DEFAULT 0,
-  `condition`  ENUM('new', 'used') NOT NULL,
-  price        DECIMAL(12,2) NOT NULL,
-  description  TEXT NULL,
-  status       ENUM('available', 'reserved', 'sold') NOT NULL DEFAULT 'available',
+  vehicle_id         INT AUTO_INCREMENT PRIMARY KEY,
+  variant_id         INT NOT NULL,
+  vin                CHAR(17) NOT NULL UNIQUE,
+  year               SMALLINT NOT NULL,
+  color              VARCHAR(30) NOT NULL,
+  mileage_km         INT NOT NULL DEFAULT 0,
+  vehicle_condition  ENUM('new', 'used') NOT NULL,
+  price              DECIMAL(12,2) NOT NULL,
+  description        TEXT NULL,
+  status             ENUM('available', 'reserved', 'sold') NOT NULL DEFAULT 'available',
 
   -- soft delete
   is_deleted   BOOLEAN NOT NULL DEFAULT FALSE,

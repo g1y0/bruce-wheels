@@ -3,14 +3,14 @@ require_once __DIR__ . '/includes/init.php';
 
 // compile all filters that user selects
 $filters = [
-    'make'      => (int) ($_GET['make'] ?? 0),
-    'model'     => (int) ($_GET['model'] ?? 0),
-    'variant'   => (int) ($_GET['variant'] ?? 0),
-    'year'      => (int) ($_GET['year'] ?? 0),
-    'min_price' => (int) ($_GET['min_price'] ?? 0),
-    'max_price' => (int) ($_GET['max_price'] ?? 0),
-    'condition' => in_array($_GET['condition'] ?? '', ['new', 'used'], true) ? $_GET['condition'] : '',
-    'status'    => in_array($_GET['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $_GET['status'] : '',
+    'make'              => (int) ($_GET['make'] ?? 0),
+    'model'             => (int) ($_GET['model'] ?? 0),
+    'variant'           => (int) ($_GET['variant'] ?? 0),
+    'year'              => (int) ($_GET['year'] ?? 0),
+    'min_price'         => (int) ($_GET['min_price'] ?? 0),
+    'max_price'         => (int) ($_GET['max_price'] ?? 0),
+    'vehicle_condition' => in_array($_GET['vehicle_condition'] ?? '', ['new', 'used'], true) ? $_GET['vehicle_condition'] : '',
+    'status'            => in_array($_GET['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $_GET['status'] : '',
 ];
 $sort = $_GET['sort'] ?? 'newest';
 
