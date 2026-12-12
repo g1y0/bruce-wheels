@@ -1,5 +1,10 @@
+
 <?php
 require_once __DIR__ . '/includes/init.php';
+if (!is_admin()) {
+    http_response_code(403);
+    exit('Access denied. Administrator privileges required.');
+}
 
 // Strict admin-only access guard
 if (!is_admin()) {
@@ -42,7 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin.php');
     }
 
-    $targetStmt = $pdo->prepare('SELECT user_id, full_name, role FROM users WHERE user_id = ? LIMIT 1');
+    $targetStmt = $pdo->prepare(
+        'SELECT user_id, full_name, role FROM users WHERE user_id = ? LIMIT 1'
+    );
     $targetStmt->execute([$targetUserId]);
     $targetUser = $targetStmt->fetch();
 
@@ -52,15 +59,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($targetUser['role'] === $newRole) {
-        set_flash('info', $targetUser['full_name'] . ' already has the ' . ucfirst($newRole) . ' role.');
+        set_flash(
+            'info',
+            $targetUser['full_name'] . ' already has the ' . ucfirst($newRole) . ' role.'
+        );
         redirect('admin.php');
     }
 
     // Prevent removing the last remaining admin account
     if ($targetUser['role'] === 'admin' && $newRole !== 'admin') {
-        $adminCount = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin'")->fetchColumn();
+        $adminCount = (int) $pdo->query(
+            "SELECT COUNT(*) FROM users WHERE role = 'admin'"
+        )->fetchColumn();
+
         if ($adminCount <= 1) {
-            set_flash('danger', 'Cannot demote the only remaining administrator account.');
+            set_flash(
+                'danger',
+                'Cannot demote the only remaining administrator account.'
+            );
             redirect('admin.php');
         }
     }
@@ -68,40 +84,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $updStmt = $pdo->prepare('UPDATE users SET role = ? WHERE user_id = ?');
     $updStmt->execute([$newRole, $targetUserId]);
 
-    set_flash('success', 'Updated ' . $targetUser['full_name'] . ' to ' . ucfirst($newRole) . '.');
+    set_flash(
+        'success',
+        'Updated ' . $targetUser['full_name'] . ' to ' . ucfirst($newRole) . '.'
+    );
     redirect('admin.php');
 }
 
 // Dashboard summary metrics
 $inventoryStats = get_inventory_stats();
-$salesRevenue   = (float) $pdo->query('SELECT COALESCE(SUM(sale_price), 0) FROM sales')->fetchColumn();
+$salesRevenue   = (float) $pdo->query(
+    'SELECT COALESCE(SUM(sale_price), 0) FROM sales'
+)->fetchColumn();
 
 $roleCounts = ['customer' => 0, 'staff' => 0, 'admin' => 0];
-foreach ($pdo->query('SELECT role, COUNT(*) AS cnt FROM users GROUP BY role')->fetchAll() as $rc) {
+
+foreach (
+    $pdo->query('SELECT role, COUNT(*) AS cnt FROM users GROUP BY role')->fetchAll()
+    as $rc
+) {
     $roleCounts[$rc['role']] = (int) $rc['cnt'];
 }
+
 $totalUsers = array_sum($roleCounts);
 
 // Filter & search users
 $search     = trim((string) ($_GET['q'] ?? ''));
-$roleFilter = in_array($_GET['role'] ?? '', $allowedRoles, true) ? (string) $_GET['role'] : '';
+$roleFilter = in_array($_GET['role'] ?? '', $allowedRoles, true)
+    ? (string) $_GET['role']
+    : '';
 
 $where  = [];
 $params = [];
 
 if ($search !== '') {
-    $where[]  = '(full_name LIKE :search OR email LIKE :search)';
+    $where[] = '(full_name LIKE :search OR email LIKE :search)';
     $params[':search'] = '%' . $search . '%';
 }
+
 if ($roleFilter !== '') {
-    $where[]  = 'role = :role';
+    $where[] = 'role = :role';
     $params[':role'] = $roleFilter;
 }
 
 $sql = 'SELECT user_id, full_name, email, phone, role, created_at FROM users';
+
 if (!empty($where)) {
     $sql .= ' WHERE ' . implode(' AND ', $where);
 }
+
 $sql .= " ORDER BY FIELD(role, 'admin', 'staff', 'customer'), created_at DESC";
 
 $usersStmt = $pdo->prepare($sql);
@@ -118,15 +149,26 @@ include __DIR__ . '/includes/header.php';
             <p class="text-bat text-uppercase small fw-bold mb-1">System Administration</p>
             <h1 class="h3 mb-0">Admin Control Panel</h1>
         </div>
+
         <div class="d-flex flex-wrap gap-2">
-            <a href="<?= e(url('admin_page/inventory.php')) ?>" class="btn btn-outline-light btn-sm">
+            <a href="<?= e(url('admin_page/inventory.php')) ?>"
+               class="btn btn-outline-light btn-sm">
                 <i class="bi bi-car-front me-1"></i> Manage Inventory
             </a>
-            <a href="<?= e(url('admin_page/vehicleadd.php')) ?>" class="btn btn-outline-warning btn-sm">
+
+            <a href="<?= e(url('admin_page/vehicleadd.php')) ?>"
+               class="btn btn-outline-warning btn-sm">
                 <i class="bi bi-plus-lg me-1"></i> Add Vehicle
             </a>
-            <a href="<?= e(url('mark-sold.php')) ?>" class="btn btn-bat btn-sm">
+
+            <a href="<?= e(url('mark-sold.php')) ?>"
+               class="btn btn-bat btn-sm">
                 <i class="bi bi-check2-circle me-1"></i> Record Sale
+            </a>
+
+            <a href="<?= e(url('admin_page/backup.php')) ?>"
+               class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-database me-1"></i> Backup & Recovery
             </a>
         </div>
     </div>
@@ -138,28 +180,41 @@ include __DIR__ . '/includes/header.php';
                 <span class="text-dim small text-uppercase">Registered Users</span>
                 <span class="fs-3 fw-bold mt-1"><?= $totalUsers ?></span>
                 <span class="text-dim small mt-1">
-                    <?= $roleCounts['admin'] ?> Admin • <?= $roleCounts['staff'] ?> Staff • <?= $roleCounts['customer'] ?> Customer
+                    <?= $roleCounts['admin'] ?> Admin •
+                    <?= $roleCounts['staff'] ?> Staff •
+                    <?= $roleCounts['customer'] ?> Customer
                 </span>
             </div>
         </div>
+
         <div class="col-6 col-lg-3">
             <div class="card p-3 h-100">
                 <span class="text-dim small text-uppercase">Available Units</span>
-                <span class="fs-3 fw-bold text-success mt-1"><?= $inventoryStats['available'] ?></span>
-                <span class="text-dim small mt-1"><?= $inventoryStats['makes'] ?> active brands</span>
+                <span class="fs-3 fw-bold text-success mt-1">
+                    <?= $inventoryStats['available'] ?>
+                </span>
+                <span class="text-dim small mt-1">
+                    <?= $inventoryStats['makes'] ?> active brands
+                </span>
             </div>
         </div>
+
         <div class="col-6 col-lg-3">
             <div class="card p-3 h-100">
                 <span class="text-dim small text-uppercase">Vehicles Sold</span>
-                <span class="fs-3 fw-bold text-warning mt-1"><?= $inventoryStats['sold'] ?></span>
+                <span class="fs-3 fw-bold text-warning mt-1">
+                    <?= $inventoryStats['sold'] ?>
+                </span>
                 <span class="text-dim small mt-1">Completed transactions</span>
             </div>
         </div>
+
         <div class="col-6 col-lg-3">
             <div class="card p-3 h-100">
                 <span class="text-dim small text-uppercase">Total Sales Revenue</span>
-                <span class="fs-3 fw-bold text-bat mt-1"><?= peso($salesRevenue) ?></span>
+                <span class="fs-3 fw-bold text-bat mt-1">
+                    <?= peso($salesRevenue) ?>
+                </span>
                 <span class="text-dim small mt-1">Recorded in sales</span>
             </div>
         </div>
@@ -170,27 +225,39 @@ include __DIR__ . '/includes/header.php';
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
                 <h2 class="h5 mb-1">User Account Roles</h2>
-                <p class="text-dim small mb-0">Promote or reassign user access levels across Customer, Staff, and Admin roles.</p>
+                <p class="text-dim small mb-0">
+                    Promote or reassign user access levels across Customer, Staff, and Admin roles.
+                </p>
             </div>
 
-            <form method="GET" action="<?= e(url('admin.php')) ?>" class="d-flex flex-wrap gap-2">
-                <input type="text" name="q" class="form-control form-control-sm" style="width: 220px;"
-                       placeholder="Search name or email..." value="<?= e($search) ?>">
-                <select name="role" class="form-select form-select-sm" style="width: 140px;" aria-label="Filter by role">
+            <form method="GET" action="<?= e(url('admin.php')) ?>"
+                  class="d-flex flex-wrap gap-2">
+                <input type="text" name="q" class="form-control form-control-sm"
+                       style="width: 220px;"
+                       placeholder="Search name or email..."
+                       value="<?= e($search) ?>">
+
+                <select name="role" class="form-select form-select-sm"
+                        style="width: 140px;" aria-label="Filter by role">
                     <option value="">All roles</option>
                     <option value="admin"<?= selected($roleFilter, 'admin') ?>>Admin</option>
                     <option value="staff"<?= selected($roleFilter, 'staff') ?>>Staff</option>
                     <option value="customer"<?= selected($roleFilter, 'customer') ?>>Customer</option>
                 </select>
+
                 <button type="submit" class="btn btn-bat btn-sm">Filter</button>
+
                 <?php if ($search !== '' || $roleFilter !== ''): ?>
-                    <a href="<?= e(url('admin.php')) ?>" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    <a href="<?= e(url('admin.php')) ?>"
+                       class="btn btn-outline-secondary btn-sm">Reset</a>
                 <?php endif; ?>
             </form>
         </div>
 
         <?php if (empty($users)): ?>
-            <p class="text-dim text-center py-4 mb-0">No user accounts match your filter.</p>
+            <p class="text-dim text-center py-4 mb-0">
+                No user accounts match your filter.
+            </p>
         <?php else: ?>
             <div class="table-responsive">
                 <table class="table table-dark table-hover align-middle mb-0">
@@ -204,6 +271,7 @@ include __DIR__ . '/includes/header.php';
                             <th style="min-width: 220px;">Change Account Type</th>
                         </tr>
                     </thead>
+
                     <tbody>
                         <?php foreach ($users as $u): ?>
                             <?php
@@ -215,34 +283,56 @@ include __DIR__ . '/includes/header.php';
                                 default => 'bg-secondary',
                             };
                             ?>
+
                             <tr>
                                 <td class="fw-semibold">
                                     <?= e($u['full_name']) ?>
+
                                     <?php if ($isSelf): ?>
-                                        <span class="badge border border-warning text-bat ms-1">You</span>
+                                        <span class="badge border border-warning text-bat ms-1">
+                                            You
+                                        </span>
                                     <?php endif; ?>
                                 </td>
+
                                 <td class="text-dim"><?= e($u['email']) ?></td>
                                 <td class="text-dim"><?= e($u['phone'] ?: '—') ?></td>
+
                                 <td>
-                                    <span class="badge <?= $badgeClass ?>"><?= e(ucfirst($u['role'])) ?></span>
+                                    <span class="badge <?= $badgeClass ?>">
+                                        <?= e(ucfirst($u['role'])) ?>
+                                    </span>
                                 </td>
-                                <td class="text-dim small"><?= e(date('M j, Y', strtotime($u['created_at']))) ?></td>
+
+                                <td class="text-dim small">
+                                    <?= e(date('M j, Y', strtotime($u['created_at']))) ?>
+                                </td>
+
                                 <td>
                                     <?php if ($isSelf): ?>
                                         <span class="text-dim small">
-                                            <i class="bi bi-lock-fill me-1"></i>Current session locked
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            Current session locked
                                         </span>
                                     <?php else: ?>
-                                        <form method="POST" action="<?= e(url('admin.php')) ?>" class="d-flex gap-2">
-                                            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
-                                            <input type="hidden" name="user_id" value="<?= $uid ?>">
-                                            <select name="role" class="form-select form-select-sm" aria-label="Role for <?= e($u['full_name']) ?>">
+                                        <form method="POST" action="<?= e(url('admin.php')) ?>"
+                                              class="d-flex gap-2">
+                                            <input type="hidden" name="csrf"
+                                                   value="<?= e($_SESSION['csrf']) ?>">
+                                            <input type="hidden" name="user_id"
+                                                   value="<?= $uid ?>">
+
+                                            <select name="role" class="form-select form-select-sm"
+                                                    aria-label="Role for <?= e($u['full_name']) ?>">
                                                 <option value="customer"<?= selected($u['role'], 'customer') ?>>Customer</option>
                                                 <option value="staff"<?= selected($u['role'], 'staff') ?>>Staff</option>
                                                 <option value="admin"<?= selected($u['role'], 'admin') ?>>Admin</option>
                                             </select>
-                                            <button type="submit" class="btn btn-outline-warning btn-sm">Update</button>
+
+                                            <button type="submit"
+                                                    class="btn btn-outline-warning btn-sm">
+                                                Update
+                                            </button>
                                         </form>
                                     <?php endif; ?>
                                 </td>

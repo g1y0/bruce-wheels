@@ -1,6 +1,11 @@
-
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
+
+// Strict admin-only access guard
+if (!is_admin()) {
+    http_response_code(403);
+    exit('Access denied. Administrator privileges required.');
+}
 
 // Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
@@ -363,8 +368,8 @@ $flash = get_flash();
 
         <div class="nav-label">MAIN MENU</div>
 
-        <a href="dashboard.php" class="nav-link">
-            Dashboard
+        <a href="<?= e(url('admin.php')) ?>" class="nav-link">
+            Users & Roles
         </a>
 
         <a href="inventory.php" class="nav-link">

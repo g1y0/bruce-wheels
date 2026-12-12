@@ -458,9 +458,9 @@ $flash = get_flash();
         <a href="inventory.php" class="nav-link active">Inventory</a>
         <a href="vehicleadd.php" class="nav-link">Add Vehicle</a>
 
-        <div class="nav-label">SITE</div>
+        <div class="nav-label">SYSTEM</div>
 
-        <a href="../index.php" class="nav-link">← Back to Bruce Wheels</a>
+        <a href="../admin_page/backup.php" class="nav-link">Backup & Recovery</a>
 
     </aside>
 
