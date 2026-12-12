@@ -461,7 +461,8 @@ $flash = get_flash();
 
         <div class="nav-label">SYSTEM</div>
 
-        <a href="../admin_page/backup.php" class="nav-link">Backup & Recovery</a>
+        <a href="backup.php" class="nav-link">Backup & Recovery</a>
+        <a href="../index.php" class="nav-link">&larr; Back to Site</a>
 
     </aside>
 

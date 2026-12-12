@@ -16,7 +16,7 @@ $status = $vehicle['status'];
     <div class="card-body d-flex flex-column">
         <h3 class="h6 mb-1"><?= e($vehicle['make'] . ' ' . $vehicle['model']) ?></h3>
         <p class="text-dim small mb-2">
-            <?= e($vehicle['variant']) ?>, <?= (int) $vehicle['year'] ?>, <?= e(ucfirst($vehicle['condition'])) ?>
+            <?= e($vehicle['variant']) ?>, <?= (int) $vehicle['year'] ?>, <?= e(ucfirst($vehicle['vehicle_condition'])) ?>
         </p>
         <p class="vehicle-price mt-auto mb-3"><?= peso($vehicle['price']) ?></p>
         <a href="<?= e(url('vehicle.php?id=' . (int) $vehicle['vehicle_id'])) ?>"

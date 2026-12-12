@@ -390,6 +390,10 @@ $flash = get_flash();
             Backup & Recovery
         </a>
 
+        <a href="../index.php" class="nav-link">
+            &larr; Back to Site
+        </a>
+
     </aside>
 
 

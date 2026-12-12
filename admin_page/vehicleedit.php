@@ -334,8 +334,9 @@ body {
     <a href="vehicleadd.php" class="nav-link">Add Vehicle</a>
     <a href="reports.php" class="nav-link">Reports</a>
 
-    <div class="nav-label">SITE</div>
-    <a href="../index.php" class="nav-link">← Back to Bruce Wheels</a>
+    <div class="nav-label">SYSTEM</div>
+    <a href="backup.php" class="nav-link">Backup & Recovery</a>
+    <a href="../index.php" class="nav-link">&larr; Back to Site</a>
 </aside>
 
 <main class="main">

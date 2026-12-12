@@ -3,6 +3,12 @@
 
 require_once dirname(__DIR__) . '/includes/init.php';
 
+// Strict admin-only access guard
+if (!is_admin()) {
+    http_response_code(403);
+    exit('Access denied. Administrator privileges required.');
+}
+
 // Tables included in the backup.
 // Parent tables are listed before dependent tables.
 $tables = [

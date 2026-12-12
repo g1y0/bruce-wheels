@@ -13,9 +13,11 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<?= e(url('catalog.php')) ?>">Catalog</a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= e(url('mark-sold.php')) ?>">Sold</a>
-                </li>
+                <?php if (is_staff_or_admin()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<?= e(url('mark-sold.php')) ?>">Sold</a>
+                    </li>
+                <?php endif; ?>
                 <?php if (is_customer()): ?>
                     <li class="nav-item">
                         <a class="nav-link" href="<?= e(url('wishlist.php')) ?>">Wishlist</a>

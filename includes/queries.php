@@ -154,10 +154,28 @@ function get_vehicle_photos($vehicleId)
     return $stmt->fetchAll();
 }
 
+// =============================================================================
+// Customer Wishlist
+// =============================================================================
 
-// =============================================================================
-// Admin Reports
-// =============================================================================
+function get_wishlist($userId)
+{
+    $stmt = db()->prepare(VEHICLE_LIST_SQL . "
+        JOIN wishlists w ON w.vehicle_id = v.vehicle_id
+        WHERE w.user_id = ? AND v.is_deleted = 0
+        ORDER BY w.added_at DESC, v.vehicle_id DESC
+    ");
+    $stmt->execute([(int) $userId]);
+
+    return $stmt->fetchAll();
+}
+
+function remove_from_wishlist($userId, $vehicleId)
+{
+    $stmt = db()->prepare("DELETE FROM wishlists WHERE user_id = ? AND vehicle_id = ?");
+    $stmt->execute([(int) $userId, (int) $vehicleId]);
+}
+
 
 function get_sale_years()
 {
@@ -168,7 +186,6 @@ function get_sale_years()
     ")->fetchAll(PDO::FETCH_COLUMN);
 }
 
-// Sales grouped by month (newest month first), optionally filtered by year.
 function get_sales_per_month($year = null)
 {
     $where  = '';
@@ -195,7 +212,6 @@ function get_sales_per_month($year = null)
     return $stmt->fetchAll();
 }
 
-// Reservations grouped by vehicle, joined with make, model, and variant names.
 function get_reservations_per_vehicle()
 {
     return db()->query("

@@ -1,10 +1,6 @@
 
 <?php
 require_once __DIR__ . '/includes/init.php';
-if (!is_admin()) {
-    http_response_code(403);
-    exit('Access denied. Administrator privileges required.');
-}
 
 // Strict admin-only access guard
 if (!is_admin()) {
@@ -23,13 +19,13 @@ $pdo           = db();
 $currentUserId = (int) $_SESSION['user_id'];
 $allowedRoles  = ['customer', 'staff', 'admin'];
 
-if (empty($_SESSION['csrf'])) {
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 // Handle role change submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
+    if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         exit('Invalid request.');
     }
@@ -322,8 +318,8 @@ include __DIR__ . '/includes/header.php';
                                     <?php else: ?>
                                         <form method="POST" action="<?= e(url('admin.php')) ?>"
                                               class="d-flex gap-2">
-                                            <input type="hidden" name="csrf"
-                                                   value="<?= e($_SESSION['csrf']) ?>">
+                                            <input type="hidden" name="csrf_token"
+                                                   value="<?= e($_SESSION['csrf_token']) ?>">
                                             <input type="hidden" name="user_id"
                                                    value="<?= $uid ?>">
 
