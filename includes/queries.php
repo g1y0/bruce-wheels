@@ -1,7 +1,7 @@
 <?php
 
 const VEHICLE_LIST_SQL = "
-    SELECT v.vehicle_id, v.year, v.color, v.`condition`, v.price, v.status,
+    SELECT v.vehicle_id, v.year, v.color, v.vehicle_condition, v.price, v.status,
            mk.make_id, mk.name AS make,
            m.model_id, m.name AS model,
            va.variant_id, va.name AS variant,
@@ -82,9 +82,9 @@ function search_vehicles($filters, $sort = 'newest')
         $where[] = 'v.price <= :max_price';
         $params[':max_price'] = (float) $filters['max_price'];
     }
-    if (!empty($filters['condition'])) {
-        $where[] = 'v.`condition` = :condition';
-        $params[':condition'] = $filters['condition'];
+    if (!empty($filters['vehicle_condition'])) {
+        $where[] = 'v.vehicle_condition = :vehicle_condition';
+        $params[':vehicle_condition'] = $filters['vehicle_condition'];
     }
     if (!empty($filters['status'])) {
         $where[] = 'v.status = :status';

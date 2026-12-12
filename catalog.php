@@ -9,7 +9,7 @@ $filters = [
     'year'      => (int) ($_GET['year'] ?? 0),
     'min_price' => (int) ($_GET['min_price'] ?? 0),
     'max_price' => (int) ($_GET['max_price'] ?? 0),
-    'condition' => in_array($_GET['condition'] ?? '', ['new', 'used'], true) ? $_GET['condition'] : '',
+    'vehicle_condition' => in_array($_GET['vehicle_condition'] ?? '', ['new', 'used'], true) ? $_GET['vehicle_condition'] : '',
     'status'    => in_array($_GET['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $_GET['status'] : '',
 ];
 $sort = $_GET['sort'] ?? 'newest';
