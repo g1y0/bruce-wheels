@@ -7,7 +7,7 @@ function db()
     static $db = null;
 
     if ($db === null) {
-        $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
+        $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
 
         try {
             $db = new PDO($dsn, DB_USER, DB_PASS, [
