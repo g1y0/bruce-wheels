@@ -9,7 +9,7 @@ function e($text)
 
 function peso($amount)
 {
-    return '&#8369;' . number_format((float) $amount);
+    return '₱' . number_format((float) $amount);
 }
 
 // marks an <option> as selected when it matches the current filter value.
@@ -67,7 +67,17 @@ function current_role()
     return $_SESSION['role'] ?? null;
 }
 
+function is_customer()
+{
+    return is_logged_in() && current_role() === 'customer';
+}
+
 function is_staff_or_admin()
 {
     return is_logged_in() && in_array(current_role(), ['staff', 'admin'], true);
+}
+
+function is_admin()
+{
+    return is_logged_in() && current_role() === 'admin';
 }
