@@ -23,7 +23,10 @@
                 <?php endif; ?>
                 <?php if (is_admin()): ?>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?= e(url('admin.php')) ?>">Admin</a>
+                        <a class="nav-link" href="<?= e(url('admin_page/inventory.php')) ?>">Admin</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<?= e(url('admin_page/reports.php')) ?>">Reports</a>
                     </li>
                 <?php endif; ?>
             </ul>

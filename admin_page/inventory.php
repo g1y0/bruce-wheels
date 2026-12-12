@@ -457,6 +457,7 @@ $flash = get_flash();
         <a href="../admin.php" class="nav-link">Users & Roles</a>
         <a href="inventory.php" class="nav-link active">Inventory</a>
         <a href="vehicleadd.php" class="nav-link">Add Vehicle</a>
+        <a href="reports.php" class="nav-link">Reports</a>
 
         <div class="nav-label">SYSTEM</div>
 

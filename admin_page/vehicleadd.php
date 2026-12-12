@@ -402,6 +402,7 @@ $form = $form ?? [];
         <a href="../admin.php" class="nav-link">Users & Roles</a>
         <a href="inventory.php" class="nav-link">Inventory</a>
         <a href="vehicleadd.php" class="nav-link active">Add Vehicle</a>
+        <a href="reports.php" class="nav-link">Reports</a>
 
         <div class="nav-label">SYSTEM</div>
         <a href="../admin_page/backup.php" class="nav-link">Backup & Recovery</a>

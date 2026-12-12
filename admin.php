@@ -170,6 +170,11 @@ include __DIR__ . '/includes/header.php';
                class="btn btn-outline-warning btn-sm">
                 <i class="bi bi-database me-1"></i> Backup & Recovery
             </a>
+
+            <a href="<?= e(url('admin_page/reports.php')) ?>"
+               class="btn btn-outline-light btn-sm">
+                <i class="bi bi-bar-chart-line me-1"></i> Reports
+            </a>
         </div>
     </div>
 

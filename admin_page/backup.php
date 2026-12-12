@@ -380,6 +380,10 @@ $flash = get_flash();
             Add Vehicle
         </a>
 
+        <a href="reports.php" class="nav-link">
+            Reports
+        </a>
+
         <div class="nav-label">SYSTEM</div>
 
         <a href="backup.php" class="nav-link active">
