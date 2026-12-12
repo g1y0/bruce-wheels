@@ -1,6 +1,11 @@
-
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
+
+// Strict admin-only access guard
+if (!is_admin()) {
+    $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
+    redirect('index.php');
+}
 
 $error = '';
 $success = '';
@@ -104,7 +109,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $modelId = $pdo->lastInsertId();
             }
 
-    
             $stmt = $pdo->prepare(
                 "SELECT variant_id FROM variants
                  WHERE model_id = ? AND name = ? LIMIT 1"
@@ -395,9 +399,12 @@ $form = $form ?? [];
         <div class="logo">BRUCE <span>WHEELS.</span></div>
 
         <div class="nav-label">MAIN MENU</div>
-        <a href="dashboard.php" class="nav-link">Dashboard</a>
+        <a href="../admin.php" class="nav-link">Users & Roles</a>
         <a href="inventory.php" class="nav-link">Inventory</a>
         <a href="vehicleadd.php" class="nav-link active">Add Vehicle</a>
+
+        <div class="nav-label">SITE</div>
+        <a href="../index.php" class="nav-link">← Back to Bruce Wheels</a>
     </aside>
 
     <main class="main">

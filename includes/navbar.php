@@ -16,28 +16,27 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<?= e(url('mark-sold.php')) ?>">Sold</a>
                 </li>
-
-                <?php
-                // TODO: customer and role-based nav links
-                ?>
+                <?php if (is_customer()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
+                    </li>
+                <?php endif; ?>
+                <?php if (is_admin()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<?= e(url('admin.php')) ?>">Admin</a>
+                    </li>
+                <?php endif; ?>
             </ul>
 
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
                 <?php if (is_logged_in()): ?>
-                    <li class="nav-item dropdown user-menu">
-                        <span class="nav-link text-dim" tabindex="0">
+                    <li class="nav-item">
+                        <span class="nav-link text-dim">
                             Hi, <?= e($_SESSION['full_name']) ?>
                             <?php if (current_role() !== 'customer'): ?>
                                 <span class="badge bg-warning text-dark ms-1"><?= e(ucfirst(current_role())) ?></span>
                             <?php endif; ?>
                         </span>
-                        <?php if (current_role() === 'customer'): ?>
-                            <ul class="dropdown-menu">
-                                <li>
-                                    <a class="nav-link" href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
-                                </li>
-                            </ul>
-                        <?php endif; ?>
                     </li>
                     <li class="nav-item">
                         <a class="btn btn-outline-warning btn-sm" href="<?= e(url('logout.php')) ?>">Logout</a>

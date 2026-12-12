@@ -1,6 +1,11 @@
-
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
+
+// Strict admin-only access guard
+if (!is_admin()) {
+    $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
+    redirect('index.php');
+}
 
 // Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
@@ -449,9 +454,13 @@ $flash = get_flash();
 
         <div class="nav-label">MAIN MENU</div>
 
-        <a href="dashboard.php" class="nav-link">Dashboard</a>
+        <a href="../admin.php" class="nav-link">Users & Roles</a>
         <a href="inventory.php" class="nav-link active">Inventory</a>
         <a href="vehicleadd.php" class="nav-link">Add Vehicle</a>
+
+        <div class="nav-label">SITE</div>
+
+        <a href="../index.php" class="nav-link">← Back to Bruce Wheels</a>
 
     </aside>
 
@@ -469,7 +478,7 @@ $flash = get_flash();
             </div>
 
             <div class="admin-label">
-                <span>ADMIN</span> &nbsp; Management Panel
+                <span>ADMIN</span>   Management Panel
             </div>
 
         </div>
