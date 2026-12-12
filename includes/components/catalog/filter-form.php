@@ -54,10 +54,10 @@
     </div>
 
     <label for="filter-condition" class="form-label small">Condition</label>
-    <select id="filter-condition" name="condition" class="form-select mb-3">
+    <select id="filter-condition" name="vehicle_condition" class="form-select mb-3">
         <option value="">New or used</option>
-        <option value="new" <?= selected($filters['condition'], 'new') ?>>New</option>
-        <option value="used" <?= selected($filters['condition'], 'used') ?>>Used</option>
+        <option value="new" <?= selected($filters['vehicle_condition'], 'new') ?>>New</option>
+        <option value="used" <?= selected($filters['vehicle_condition'], 'used') ?>>Used</option>
     </select>
 
     <label for="filter-status" class="form-label small">Availability</label>

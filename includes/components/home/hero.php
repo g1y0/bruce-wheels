@@ -1,13 +1,14 @@
 <?php
+/** @var array $makes Associative array of make_id => name. */
 ?>
 <section class="hero">
     <div class="container">
         <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <p class="text-bat text-uppercase small fw-semibold mb-2">Baguio drug dealers</p>
-                <h1 class="display-4 fw-bold mb-3">hero title</h1>
+                <p class="text-bat text-uppercase small fw-semibold mb-2">Baguio City Dealership</p>
+                <h1 class="display-4 fw-bold mb-3">Find your next ride without the guesswork.</h1>
                 <p class="text-dim lead mb-4">
-                    hero subtitle
+                    Browse inspected brand-new and pre-owned vehicles, compare specs side by side, and explore transparent pricing online.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="<?= e(url('catalog.php?status=available')) ?>" class="btn btn-bat btn-lg">Browse available units</a>
@@ -28,7 +29,7 @@
                     </select>
 
                     <label for="hero-condition" class="form-label small">Condition</label>
-                    <select id="hero-condition" name="condition" class="form-select mb-3">
+                    <select id="hero-condition" name="vehicle_condition" class="form-select mb-3">
                         <option value="">New or used</option>
                         <option value="new">Brand new</option>
                         <option value="used">Pre-owned</option>

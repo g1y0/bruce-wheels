@@ -154,5 +154,87 @@ function get_vehicle_photos($vehicleId)
     return $stmt->fetchAll();
 }
 
+// =============================================================================
+// Customer Wishlist
+// =============================================================================
 
-// TODO: auth, wishlist, reservations
+function get_wishlist($userId)
+{
+    $stmt = db()->prepare(VEHICLE_LIST_SQL . "
+        JOIN wishlists w ON w.vehicle_id = v.vehicle_id
+        WHERE w.user_id = ? AND v.is_deleted = 0
+        ORDER BY w.added_at DESC, v.vehicle_id DESC
+    ");
+    $stmt->execute([(int) $userId]);
+
+    return $stmt->fetchAll();
+}
+
+function remove_from_wishlist($userId, $vehicleId)
+{
+    $stmt = db()->prepare("DELETE FROM wishlists WHERE user_id = ? AND vehicle_id = ?");
+    $stmt->execute([(int) $userId, (int) $vehicleId]);
+}
+
+
+function get_sale_years()
+{
+    return db()->query("
+        SELECT DISTINCT YEAR(sold_at) AS sale_year
+        FROM sales
+        ORDER BY sale_year DESC
+    ")->fetchAll(PDO::FETCH_COLUMN);
+}
+
+function get_sales_per_month($year = null)
+{
+    $where  = '';
+    $params = [];
+
+    if (!empty($year)) {
+        $where = 'WHERE YEAR(sold_at) = :year';
+        $params[':year'] = (int) $year;
+    }
+
+    $stmt = db()->prepare("
+        SELECT DATE_FORMAT(sold_at, '%Y-%m') AS month_key,
+               DATE_FORMAT(sold_at, '%M %Y') AS month_label,
+               COUNT(*)                      AS units_sold,
+               SUM(sale_price)               AS total_revenue,
+               AVG(sale_price)               AS avg_sale_price
+        FROM sales
+        $where
+        GROUP BY DATE_FORMAT(sold_at, '%Y-%m'), DATE_FORMAT(sold_at, '%M %Y')
+        ORDER BY month_key DESC
+    ");
+    $stmt->execute($params);
+
+    return $stmt->fetchAll();
+}
+
+function get_reservations_per_vehicle()
+{
+    return db()->query("
+        SELECT v.vehicle_id,
+               v.vin,
+               v.year,
+               v.status AS vehicle_status,
+               mk.name  AS make,
+               m.name   AS model,
+               va.name  AS variant,
+               COUNT(r.reservation_id)                                  AS total_reservations,
+               SUM(CASE WHEN r.status = 'pending'   THEN 1 ELSE 0 END)  AS pending_count,
+               SUM(CASE WHEN r.status = 'confirmed' THEN 1 ELSE 0 END)  AS confirmed_count,
+               SUM(CASE WHEN r.status = 'cancelled' THEN 1 ELSE 0 END)  AS cancelled_count,
+               SUM(CASE WHEN r.status = 'sold'      THEN 1 ELSE 0 END)  AS sold_count,
+               MAX(r.reserved_at)                                       AS latest_reserved_at
+        FROM reservations r
+        JOIN vehicles v  ON v.vehicle_id = r.vehicle_id
+        JOIN variants va ON va.variant_id = v.variant_id
+        JOIN models m    ON m.model_id = va.model_id
+        JOIN makes mk    ON mk.make_id = m.make_id
+        WHERE v.is_deleted = 0
+        GROUP BY v.vehicle_id, v.vin, v.year, v.status, mk.name, m.name, va.name
+        ORDER BY total_reservations DESC, latest_reserved_at DESC, v.vehicle_id DESC
+    ")->fetchAll();
+}
