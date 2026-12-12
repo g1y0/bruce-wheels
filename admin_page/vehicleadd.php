@@ -69,9 +69,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please enter a valid vehicle price.';
     } elseif (!in_array($form['vehicle_condition'], ['new', 'used'], true)) {
         $error = 'Please select a valid vehicle condition.';
-    } else {
+    }
 
-        $pdo = db();
+    $validPhotos = [];
+    if ($error === '' && isset($_FILES['photos'])) {
+        $photoCheck = validate_uploaded_photos($_FILES['photos']);
+        if ($photoCheck['error'] !== '') {
+            $error = $photoCheck['error'];
+        } else {
+            $validPhotos = $photoCheck['photos'];
+        }
+    }
+
+    if ($error === '') {
+        $pdo        = db();
+        $savedFiles = [];
 
         try {
             $pdo->beginTransaction();
@@ -152,19 +164,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $form['description'] ?: null
             ]);
 
+            $vehicleId = (int) $pdo->lastInsertId();
+            $savedFiles = save_vehicle_photos($pdo, $vehicleId, $validPhotos, 1, true);
+
             $pdo->commit();
 
             set_flash('success', 'Vehicle successfully added to inventory!');
             redirect('admin_page/inventory.php');
 
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
 
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
 
+            foreach ($savedFiles as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+
             error_log($e->getMessage());
-            $error = 'Unable to save the vehicle. Check that the VIN is unique and your database columns match the form.';
+            $error = $e instanceof RuntimeException
+                ? $e->getMessage()
+                : 'Unable to save the vehicle. Check that the VIN is unique and your database columns match the form.';
         }
     }
 }
@@ -422,7 +445,7 @@ $form = $form ?? [];
                 <div class="error"><?= e($error) ?></div>
             <?php endif; ?>
 
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
 
                 <input type="hidden" name="csrf_token"
                        value="<?= e($_SESSION['csrf_token']) ?>">
@@ -542,6 +565,12 @@ $form = $form ?? [];
                         <label>Description</label>
                         <textarea name="description"
                                   placeholder="Enter additional vehicle information..."><?= e($form['description'] ?? '') ?></textarea>
+                    </div>
+
+                    <div class="field full">
+                        <label for="photos">Vehicle Photos <span style="color: var(--muted); font-weight: normal;">(optional)</span></label>
+                        <input id="photos" type="file" name="photos[]" accept=".jpg,.jpeg,.png,.webp" multiple>
+                        <span class="hint">Upload up to 5 photos (JPG, JPEG, PNG, or WEBP, max 5 MB each). The first photo becomes the primary image.</span>
                     </div>
 
                 </div>

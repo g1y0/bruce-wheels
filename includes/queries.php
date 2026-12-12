@@ -144,20 +144,107 @@ function get_vehicle($id)
 function get_vehicle_photos($vehicleId)
 {
     $stmt = db()->prepare("
-        SELECT file_path, is_primary
+        SELECT photo_id, file_path, is_primary, sort_order
         FROM vehicle_photos
         WHERE vehicle_id = ?
-        ORDER BY is_primary DESC, sort_order ASC
+        ORDER BY is_primary DESC, sort_order ASC, photo_id ASC
     ");
     $stmt->execute([(int) $vehicleId]);
 
     return $stmt->fetchAll();
 }
 
-// =============================================================================
-// Customer Wishlist
-// =============================================================================
 
+function validate_uploaded_photos($files, $maxCount = 5)
+{
+    $validPhotos = [];
+    if (!is_array($files) || !isset($files['name']) || !is_array($files['name'])) {
+        return ['photos' => [], 'error' => ''];
+    }
+
+    $allowedExt  = ['jpg', 'jpeg', 'png', 'webp'];
+    $maxFileSize = 5 * 1024 * 1024; // 5 MB per image
+    $fileCount   = count($files['name']);
+
+    for ($i = 0; $i < $fileCount; $i++) {
+        $errCode = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+        if ($errCode === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        if ($errCode !== UPLOAD_ERR_OK) {
+            return ['photos' => [], 'error' => 'One of the selected photos failed to upload.'];
+        }
+        if (count($validPhotos) >= $maxCount) {
+            return ['photos' => [], 'error' => "You can upload up to {$maxCount} photos at a time."];
+        }
+
+        $tmpName  = $files['tmp_name'][$i];
+        $fileSize = (int) ($files['size'][$i] ?? 0);
+        $ext      = strtolower(pathinfo($files['name'][$i], PATHINFO_EXTENSION));
+
+        if (!in_array($ext, $allowedExt, true)) {
+            return ['photos' => [], 'error' => 'Photos must be JPG, JPEG, PNG, or WEBP files.'];
+        }
+        if ($fileSize <= 0 || $fileSize > $maxFileSize) {
+            return ['photos' => [], 'error' => 'Each photo must be 5 MB or smaller.'];
+        }
+        if (!is_uploaded_file($tmpName) || @getimagesize($tmpName) === false) {
+            return ['photos' => [], 'error' => 'One of the uploaded files is not a valid image.'];
+        }
+
+        $validPhotos[] = [
+            'tmp_name' => $tmpName,
+            'ext'      => $ext,
+        ];
+    }
+
+    return ['photos' => $validPhotos, 'error' => ''];
+}
+
+
+function save_vehicle_photos($pdo, $vehicleId, $validPhotos, $startOrder = 1, $firstAsPrimary = false)
+{
+    if (empty($validPhotos)) {
+        return [];
+    }
+
+    $uploadDir = ROOT_PATH . '/assets/img/vehicles';
+    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
+        throw new RuntimeException('Unable to create photo upload directory.');
+    }
+
+    $photoStmt = $pdo->prepare(
+        "INSERT INTO vehicle_photos (vehicle_id, file_path, is_primary, sort_order)
+         VALUES (?, ?, ?, ?)"
+    );
+
+    $savedFiles = [];
+    $sortOrder  = (int) $startOrder;
+
+    foreach ($validPhotos as $index => $photo) {
+        $filename = $vehicleId . '-' . $sortOrder . '.' . $photo['ext'];
+        while (file_exists($uploadDir . '/' . $filename)) {
+            $sortOrder++;
+            $filename = $vehicleId . '-' . $sortOrder . '.' . $photo['ext'];
+        }
+
+        $destPath = $uploadDir . '/' . $filename;
+        $dbPath   = 'assets/img/vehicles/' . $filename;
+
+        if (!move_uploaded_file($photo['tmp_name'], $destPath)) {
+            throw new RuntimeException('Unable to save uploaded photo.');
+        }
+
+        $savedFiles[] = $destPath;
+        $isPrimary    = ($firstAsPrimary && $index === 0) ? 1 : 0;
+        $photoStmt->execute([(int) $vehicleId, $dbPath, $isPrimary, $sortOrder]);
+        $sortOrder++;
+    }
+
+    return $savedFiles;
+}
+
+ 
 function get_wishlist($userId)
 {
     $stmt = db()->prepare(VEHICLE_LIST_SQL . "

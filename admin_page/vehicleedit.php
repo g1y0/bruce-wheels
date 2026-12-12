@@ -19,7 +19,8 @@ if (!$vehicle) {
     redirect('admin_page/inventory.php');
 }
 
-$error = '';
+$photos = get_vehicle_photos($id);
+$error  = '';
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -56,9 +57,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please enter a valid selling price.';
     } elseif (!in_array($status, ['available', 'reserved', 'sold'], true)) {
         $error = 'Invalid inventory status.';
-    } else {
+    }
+
+    $validPhotos = [];
+    if ($error === '' && isset($_FILES['photos'])) {
+        $photoCheck = validate_uploaded_photos($_FILES['photos']);
+        if ($photoCheck['error'] !== '') {
+            $error = $photoCheck['error'];
+        } else {
+            $validPhotos = $photoCheck['photos'];
+        }
+    }
+
+    if ($error === '') {
+        $pdo          = db();
+        $savedFiles   = [];
+        $filesToUnlink = [];
+
         try {
-            $stmt = db()->prepare("
+            $pdo->beginTransaction();
+
+            $stmt = $pdo->prepare("
                 UPDATE vehicles
                 SET year = ?,
                     color = ?,
@@ -82,12 +101,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id
             ]);
 
+            // Remove selected existing photos belonging to this vehicle.
+            $deleteIds = array_values(array_filter(array_map('intval', (array) ($_POST['delete_photos'] ?? [])), fn($v) => $v > 0));
+            if (!empty($deleteIds)) {
+                $placeholders = implode(',', array_fill(0, count($deleteIds), '?'));
+                $findStmt     = $pdo->prepare("
+                    SELECT photo_id, file_path
+                    FROM vehicle_photos
+                    WHERE vehicle_id = ? AND photo_id IN ($placeholders)
+                ");
+                $findStmt->execute(array_merge([$id], $deleteIds));
+
+                foreach ($findStmt->fetchAll() as $row) {
+                    $filesToUnlink[] = ROOT_PATH . '/' . ltrim($row['file_path'], '/');
+                }
+
+                $delStmt = $pdo->prepare("
+                    DELETE FROM vehicle_photos
+                    WHERE vehicle_id = ? AND photo_id IN ($placeholders)
+                ");
+                $delStmt->execute(array_merge([$id], $deleteIds));
+            }
+
+            // Append newly uploaded photos after the current highest sort_order.
+            $maxOrderStmt = $pdo->prepare("SELECT COALESCE(MAX(sort_order), 0) FROM vehicle_photos WHERE vehicle_id = ?");
+            $maxOrderStmt->execute([$id]);
+            $nextOrder  = ((int) $maxOrderStmt->fetchColumn()) + 1;
+            $savedFiles = save_vehicle_photos($pdo, $id, $validPhotos, $nextOrder, false);
+
+            // Update primary photo selection (or auto-pick first remaining photo if none is primary).
+            $primaryId = (int) ($_POST['primary_photo_id'] ?? 0);
+            $pdo->prepare("UPDATE vehicle_photos SET is_primary = 0 WHERE vehicle_id = ?")->execute([$id]);
+
+            $hasPrimary = false;
+            if ($primaryId > 0) {
+                $primStmt = $pdo->prepare("UPDATE vehicle_photos SET is_primary = 1 WHERE photo_id = ? AND vehicle_id = ?");
+                $primStmt->execute([$primaryId, $id]);
+                $hasPrimary = $primStmt->rowCount() > 0;
+            }
+
+            if (!$hasPrimary) {
+                $pdo->prepare("
+                    UPDATE vehicle_photos
+                    SET is_primary = 1
+                    WHERE vehicle_id = ?
+                    ORDER BY sort_order ASC, photo_id ASC
+                    LIMIT 1
+                ")->execute([$id]);
+            }
+
+            $pdo->commit();
+
+            foreach ($filesToUnlink as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+
             set_flash('success', 'Vehicle information updated successfully!');
             redirect('admin_page/inventory.php');
 
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            foreach ($savedFiles as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+
             error_log($e->getMessage());
-            $error = 'Unable to update the vehicle. Please try again.';
+            $error = $e instanceof RuntimeException
+                ? $e->getMessage()
+                : 'Unable to update the vehicle. Please try again.';
         }
     }
 
@@ -255,6 +343,70 @@ body {
 
 .full { grid-column: 1 / -1; }
 
+.hint {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 7px;
+}
+
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.photo-item {
+    background: #101014;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.photo-item img,
+.photo-missing {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.photo-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1b1b21;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 8px;
+}
+
+.photo-options {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.photo-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.photo-options input {
+    width: auto;
+    padding: 0;
+}
+
 .error {
     background: rgba(239,68,68,.12);
     color: #f87171;
@@ -350,7 +502,7 @@ body {
             <div class="error"><?= e($error) ?></div>
         <?php endif; ?>
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
 
             <input type="hidden" name="csrf_token"
                    value="<?= e($_SESSION['csrf_token']) ?>">
@@ -432,6 +584,46 @@ body {
                     <textarea name="description"><?= e($vehicle['description'] ?? '') ?></textarea>
                 </div>
 
+            </div>
+
+            <h2 class="section-title">Vehicle Photos</h2>
+
+            <?php if (!empty($photos)): ?>
+                <div class="photo-grid">
+                    <?php foreach ($photos as $photo): ?>
+                        <div class="photo-item">
+                            <?php if (photo_exists($photo['file_path'])): ?>
+                                <img src="<?= e(url($photo['file_path'])) ?>" alt="Vehicle photo">
+                            <?php else: ?>
+                                <div class="photo-missing">File missing<br>(<?= e(basename($photo['file_path'])) ?>)</div>
+                            <?php endif; ?>
+
+                            <div class="photo-options">
+                                <label>
+                                    <input type="radio" name="primary_photo_id"
+                                           value="<?= (int) $photo['photo_id'] ?>"
+                                           <?= !empty($photo['is_primary']) ? 'checked' : '' ?>>
+                                    Primary
+                                </label>
+                                <label style="color: #f87171;">
+                                    <input type="checkbox" name="delete_photos[]"
+                                           value="<?= (int) $photo['photo_id'] ?>">
+                                    Remove
+                                </label>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p style="color: var(--muted); font-size: 13px; margin: 0 0 16px;">No photos uploaded for this vehicle yet.</p>
+            <?php endif; ?>
+
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="photos">Add New Photos <span style="color: var(--muted); font-weight: normal;">(optional)</span></label>
+                    <input id="photos" type="file" name="photos[]" accept=".jpg,.jpeg,.png,.webp" multiple>
+                    <span class="hint">Upload up to 5 additional photos (JPG, JPEG, PNG, or WEBP, max 5 MB each).</span>
+                </div>
             </div>
 
             <div class="actions">
