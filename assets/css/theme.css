@@ -117,3 +117,144 @@ h3,
     padding: 0;
     min-width: 0;
 }
+
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root) {
+    animation: vtFadeOut 0.16s ease-out both;
+}
+
+::view-transition-new(root) {
+    animation: vtFadeIn 0.22s ease-in both;
+}
+
+@keyframes vtFadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+@keyframes vtFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. Page content entrance animation on every PHP load (universal fallback)
+      No `forwards` fill so transform clears cleanly and won't trap modals */
+main {
+    animation: pageFadeIn 0.28s ease-out;
+}
+
+@keyframes pageFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 3. Navbar link hover underline glide */
+.navbar-nav a.nav-link {
+    position: relative;
+    transition: color 0.2s ease;
+}
+
+.navbar-nav a.nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.2rem;
+    height: 2px;
+    background-color: #ffc914;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.22s ease;
+}
+
+.navbar-nav a.nav-link:hover::after,
+.navbar-nav a.nav-link.active::after {
+    transform: scaleX(1);
+}
+
+/* 4. Filter tabs / nav pills (Reservations status tabs, etc.) */
+.nav-pills .nav-link {
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.nav-pills .nav-link:hover {
+    transform: translateY(-1px);
+    border-color: #ffc914 !important;
+}
+
+.nav-pills .nav-link:active {
+    transform: scale(0.97);
+}
+
+/* 5. Buttons press feedback & hover glide */
+.btn {
+    transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* 6. Cards: subtle gold glow everywhere, lift only on vehicle photo cards */
+.card {
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.card:has(.card-img-top):hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 201, 20, 0.55);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* 7. Table row hover fade */
+.table-hover tbody tr {
+    transition: background-color 0.16s ease;
+}
+
+/* 8. Flash alerts slide-in */
+.alert {
+    animation: alertSlideIn 0.25s ease-out;
+}
+
+@keyframes alertSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 9. Modals smooth pop-in */
+.modal.fade .modal-dialog {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    transform: translateY(-12px) scale(0.96);
+}
+
+.modal.show .modal-dialog {
+    transform: translateY(0) scale(1);
+}
+
+/* 10. Respect OS reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    main, .alert { animation: none; }
+    .btn, .card, .nav-link, .nav-link::after, .nav-pills .nav-link, .modal.fade .modal-dialog {
+        transition: none;
+    }
+}

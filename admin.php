@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/includes/init.php';
 
@@ -25,7 +24,10 @@ if (empty($_SESSION['csrf_token'])) {
 
 // Handle role change submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
+    if (
+        empty($_SESSION['csrf_token']) ||
+        !hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))
+    ) {
         http_response_code(403);
         exit('Invalid request.');
     }
@@ -88,8 +90,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Dashboard summary metrics
-$inventoryStats = get_inventory_stats();
-$salesRevenue   = (float) $pdo->query(
+$inventoryStats      = get_inventory_stats();
+$reservationCounts   = get_reservation_counts();
+$pendingReservations = get_reservations('pending');
+$salesRevenue        = (float) $pdo->query(
     'SELECT COALESCE(SUM(sale_price), 0) FROM sales'
 )->fetchColumn();
 
@@ -157,6 +161,14 @@ include __DIR__ . '/includes/header.php';
                 <i class="bi bi-plus-lg me-1"></i> Add Vehicle
             </a>
 
+            <a href="<?= e(url('reservations.php')) ?>"
+               class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-calendar2-check me-1"></i> Reservations
+                <?php if ($reservationCounts['pending'] > 0): ?>
+                    <span class="badge bg-warning text-dark ms-1"><?= $reservationCounts['pending'] ?></span>
+                <?php endif; ?>
+            </a>
+
             <a href="<?= e(url('mark-sold.php')) ?>"
                class="btn btn-bat btn-sm">
                 <i class="bi bi-check2-circle me-1"></i> Record Sale
@@ -219,6 +231,97 @@ include __DIR__ . '/includes/header.php';
                 <span class="text-dim small mt-1">Recorded in sales</span>
             </div>
         </div>
+    </div>
+
+    <!-- Pending Reservation Requests -->
+    <div class="card p-4 mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h2 class="h5 mb-1">
+                    Pending Reservation Requests
+                    <?php if ($reservationCounts['pending'] > 0): ?>
+                        <span class="badge bg-warning text-dark ms-2"><?= $reservationCounts['pending'] ?></span>
+                    <?php endif; ?>
+                </h2>
+                <p class="text-dim small mb-0">
+                    <?= $reservationCounts['confirmed'] ?> confirmed •
+                    <?= $reservationCounts['pending'] ?> awaiting approval. Approving marks the vehicle as reserved.
+                </p>
+            </div>
+
+            <a href="<?= e(url('reservations.php')) ?>" class="btn btn-outline-light btn-sm">
+                View All Reservations
+            </a>
+        </div>
+
+        <?php if (empty($pendingReservations)): ?>
+            <p class="text-dim text-center py-3 mb-0">No pending reservation requests right now.</p>
+        <?php else: ?>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Price</th>
+                            <th>Requested</th>
+                            <th style="min-width: 190px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($pendingReservations as $r): ?>
+                            <?php $rid = (int) $r['reservation_id']; ?>
+                            <tr>
+                                <td class="text-dim">#<?= $rid ?></td>
+                                <td>
+                                    <div class="fw-semibold"><?= e($r['customer_name']) ?></div>
+                                    <div class="text-dim small"><?= e($r['customer_email']) ?></div>
+                                </td>
+                                <td>
+                                    <a href="<?= e(url('vehicle.php?id=' . (int) $r['vehicle_id'])) ?>"
+                                       class="text-bat text-decoration-none fw-semibold">
+                                        <?= e($r['year'] . ' ' . $r['make'] . ' ' . $r['model']) ?>
+                                    </a>
+                                    <div class="text-dim small"><?= e($r['variant']) ?> • <?= e($r['vin']) ?></div>
+                                </td>
+                                <td class="fw-semibold"><?= peso($r['price']) ?></td>
+                                <td class="text-dim small">
+                                    <?= e(date('M j, Y g:i A', strtotime($r['reserved_at']))) ?>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <form method="POST" action="<?= e(url('reservations.php')) ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                            <input type="hidden" name="reservation_id" value="<?= $rid ?>">
+                                            <input type="hidden" name="action" value="approve">
+                                            <input type="hidden" name="return_to" value="admin">
+                                            <button type="submit" class="btn btn-success btn-sm"
+                                                <?= $r['vehicle_status'] !== 'available' ? 'disabled title="Vehicle is no longer available"' : '' ?>>
+                                                <i class="bi bi-check-lg"></i> Approve
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?= e(url('reservations.php')) ?>"
+                                              data-confirm="Reject this reservation request?"
+                                              data-confirm-title="Reject Reservation"
+                                              data-confirm-btn="Yes, reject"
+                                              data-confirm-btn-class="btn-danger">
+                                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                            <input type="hidden" name="reservation_id" value="<?= $rid ?>">
+                                            <input type="hidden" name="action" value="reject">
+                                            <input type="hidden" name="return_to" value="admin">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="bi bi-x-lg"></i> Reject
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
 
     <!-- User Role Management -->
