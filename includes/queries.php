@@ -325,3 +325,100 @@ function get_reservations_per_vehicle()
         ORDER BY total_reservations DESC, latest_reserved_at DESC, v.vehicle_id DESC
     ")->fetchAll();
 }
+
+function get_customer_active_reservation($userId, $vehicleId)
+{
+    $stmt = db()->prepare("
+        SELECT reservation_id, status, reserved_at, updated_at
+        FROM reservations
+        WHERE user_id = ? AND vehicle_id = ? AND status IN ('pending', 'confirmed')
+        ORDER BY FIELD(status, 'confirmed', 'pending'), reserved_at DESC
+        LIMIT 1
+    ");
+    $stmt->execute([(int) $userId, (int) $vehicleId]);
+
+    return $stmt->fetch() ?: null;
+}
+
+function get_customer_reservations($userId)
+{
+    $stmt = db()->prepare("
+        SELECT r.reservation_id, r.vehicle_id, r.status, r.reserved_at, r.updated_at,
+               v.year, v.color, v.price, v.status AS vehicle_status,
+               mk.name AS make, m.name AS model, va.name AS variant,
+               (SELECT p.file_path
+                  FROM vehicle_photos p
+                 WHERE p.vehicle_id = v.vehicle_id
+                 ORDER BY p.is_primary DESC, p.sort_order ASC
+                 LIMIT 1) AS photo
+        FROM reservations r
+        JOIN vehicles v  ON v.vehicle_id = r.vehicle_id
+        JOIN variants va ON va.variant_id = v.variant_id
+        JOIN models m    ON m.model_id = va.model_id
+        JOIN makes mk    ON mk.make_id = m.make_id
+        WHERE r.user_id = ? AND v.is_deleted = 0
+        ORDER BY FIELD(r.status, 'pending', 'confirmed', 'sold', 'cancelled'),
+                 r.reserved_at DESC, r.reservation_id DESC
+    ");
+    $stmt->execute([(int) $userId]);
+
+    return $stmt->fetchAll();
+}
+
+function get_reservation_counts()
+{
+    $row = db()->query("
+        SELECT COUNT(*)                                               AS total,
+               SUM(CASE WHEN r.status = 'pending'   THEN 1 ELSE 0 END) AS pending,
+               SUM(CASE WHEN r.status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed,
+               SUM(CASE WHEN r.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
+               SUM(CASE WHEN r.status = 'sold'      THEN 1 ELSE 0 END) AS sold
+        FROM reservations r
+        JOIN vehicles v ON v.vehicle_id = r.vehicle_id
+        WHERE v.is_deleted = 0
+    ")->fetch();
+
+    return [
+        'total'     => (int) ($row['total'] ?? 0),
+        'pending'   => (int) ($row['pending'] ?? 0),
+        'confirmed' => (int) ($row['confirmed'] ?? 0),
+        'cancelled' => (int) ($row['cancelled'] ?? 0),
+        'sold'      => (int) ($row['sold'] ?? 0),
+    ];
+}
+
+function get_reservations($statusFilter = '')
+{
+    $allowed = ['pending', 'confirmed', 'cancelled', 'sold'];
+    $where   = ['v.is_deleted = 0'];
+    $params  = [];
+
+    if (in_array($statusFilter, $allowed, true)) {
+        $where[]           = 'r.status = :status';
+        $params[':status'] = $statusFilter;
+    }
+
+    $sql = "
+        SELECT r.reservation_id, r.user_id, r.vehicle_id, r.status,
+               r.handled_by, r.reserved_at, r.updated_at,
+               u.full_name AS customer_name, u.email AS customer_email, u.phone AS customer_phone,
+               h.full_name AS handler_name,
+               v.year, v.vin, v.color, v.price, v.status AS vehicle_status,
+               mk.name AS make, m.name AS model, va.name AS variant
+        FROM reservations r
+        JOIN users u      ON u.user_id = r.user_id
+        LEFT JOIN users h ON h.user_id = r.handled_by
+        JOIN vehicles v   ON v.vehicle_id = r.vehicle_id
+        JOIN variants va  ON va.variant_id = v.variant_id
+        JOIN models m     ON m.model_id = va.model_id
+        JOIN makes mk     ON mk.make_id = m.make_id
+        WHERE " . implode(' AND ', $where) . "
+        ORDER BY FIELD(r.status, 'pending', 'confirmed', 'sold', 'cancelled'),
+                 r.reserved_at DESC, r.reservation_id DESC
+    ";
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll();
+}
