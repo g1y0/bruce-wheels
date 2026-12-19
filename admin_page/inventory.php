@@ -1,18 +1,15 @@
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
     redirect('index.php');
 }
 
-// Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Handle vehicle deletion.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_vehicle'])) {
 
     if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
@@ -50,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_vehicle'])) {
     redirect('admin_page/inventory.php');
 }
 
-// Load inventory data.
 $vehicles = search_vehicles([], 'newest');
 $stats = get_inventory_stats();
 
@@ -101,8 +97,6 @@ $flash = get_flash();
             min-height: 100vh;
         }
 
-        /* SIDEBAR */
-
         .sidebar {
             width: 245px;
             background: var(--sidebar);
@@ -151,8 +145,6 @@ $flash = get_flash();
             border-left: 3px solid var(--yellow);
         }
 
-        /* MAIN CONTENT */
-
         .main {
             flex: 1;
             min-width: 0;
@@ -192,8 +184,6 @@ $flash = get_flash();
             font-weight: bold;
         }
 
-        /* FLASH MESSAGES */
-
         .flash {
             padding: 14px 17px;
             border-radius: 7px;
@@ -212,8 +202,6 @@ $flash = get_flash();
             color: #f87171;
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
-
-        /* STATISTICS */
 
         .stats-grid {
             display: grid;
@@ -243,8 +231,6 @@ $flash = get_flash();
         .stat-card .accent {
             color: var(--yellow);
         }
-
-        /* INVENTORY TABLE */
 
         .inventory-card {
             background: var(--card);
@@ -317,8 +303,6 @@ $flash = get_flash();
             background: var(--card-hover);
         }
 
-        /* STATUS BADGES */
-
         .status {
             display: inline-block;
             padding: 6px 11px;
@@ -342,8 +326,6 @@ $flash = get_flash();
             background: rgba(239, 68, 68, 0.13);
             color: #f87171;
         }
-
-        /* ACTION BUTTONS */
 
         .action-buttons {
             display: flex;
@@ -388,8 +370,6 @@ $flash = get_flash();
             padding: 45px;
             color: var(--muted);
         }
-
-        /* RESPONSIVE */
 
         @media (max-width: 850px) {
             .sidebar {
@@ -447,7 +427,6 @@ $flash = get_flash();
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
 
         <div class="logo">BRUCE <span>WHEELS.</span></div>
@@ -466,7 +445,6 @@ $flash = get_flash();
 
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <div class="topbar">
@@ -485,7 +463,6 @@ $flash = get_flash();
 
         </div>
 
-        <!-- FLASH MESSAGE -->
         <?php if ($flash): ?>
 
             <div class="flash <?= e($flash['type']) ?>">
@@ -494,7 +471,6 @@ $flash = get_flash();
 
         <?php endif; ?>
 
-        <!-- STATISTICS -->
         <section class="stats-grid">
 
             <div class="stat-card">
@@ -514,7 +490,6 @@ $flash = get_flash();
 
         </section>
 
-        <!-- INVENTORY TABLE -->
         <section class="inventory-card">
 
             <div class="inventory-header">
@@ -604,14 +579,12 @@ $flash = get_flash();
 
                                     <div class="action-buttons">
 
-                                        <!-- EDIT -->
                                         <a
                                             href="vehicleedit.php?id=<?= (int)$vehicle['vehicle_id'] ?>"
                                             class="edit-button">
                                             Edit
                                         </a>
 
-                                        <!-- DELETE -->
                                         <form
                                             method="POST"
                                             onsubmit="return confirm('Are you sure you want to remove this vehicle from inventory?');">

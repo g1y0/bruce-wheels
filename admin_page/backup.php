@@ -1,13 +1,11 @@
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     http_response_code(403);
     exit('Access denied. Administrator privileges required.');
 }
 
-// Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -50,8 +48,6 @@ $flash = get_flash();
             display: flex;
             min-height: 100vh;
         }
-
-        /* SIDEBAR */
 
         .sidebar {
             width: 245px;
@@ -102,8 +98,6 @@ $flash = get_flash();
             border-left: 3px solid var(--yellow);
         }
 
-        /* MAIN CONTENT */
-
         .main {
             flex: 1;
             min-width: 0;
@@ -143,8 +137,6 @@ $flash = get_flash();
             font-weight: bold;
         }
 
-        /* FLASH MESSAGES */
-
         .flash {
             padding: 14px 17px;
             border-radius: 7px;
@@ -164,8 +156,6 @@ $flash = get_flash();
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
 
-        /* INFORMATION NOTICE */
-
         .notice {
             background: rgba(255, 201, 20, 0.07);
             border: 1px solid rgba(255, 201, 20, 0.25);
@@ -176,8 +166,6 @@ $flash = get_flash();
             font-size: 13px;
             line-height: 1.7;
         }
-
-        /* BACKUP AND RECOVERY CARDS */
 
         .content-grid {
             display: grid;
@@ -218,8 +206,6 @@ $flash = get_flash();
             margin-bottom: 20px;
         }
 
-        /* BUTTONS */
-
         .btn {
             display: inline-block;
             border: none;
@@ -251,8 +237,6 @@ $flash = get_flash();
             background: #38383f;
         }
 
-        /* WARNING */
-
         .warning {
             background: rgba(255, 92, 92, 0.08);
             border: 1px solid rgba(255, 92, 92, 0.3);
@@ -262,8 +246,6 @@ $flash = get_flash();
             font-size: 13px;
             line-height: 1.6;
         }
-
-        /* RESTORE FORM */
 
         .restore-card {
             width: 100%;
@@ -303,8 +285,6 @@ $flash = get_flash();
             margin-top: 3px;
             accent-color: var(--yellow);
         }
-
-        /* RESPONSIVE */
 
         @media (max-width: 850px) {
             .sidebar {
@@ -361,7 +341,6 @@ $flash = get_flash();
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
 
         <div class="logo">BRUCE <span>WHEELS.</span></div>
@@ -397,7 +376,6 @@ $flash = get_flash();
     </aside>
 
 
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <div class="topbar">
@@ -417,7 +395,6 @@ $flash = get_flash();
         </div>
 
 
-        <!-- FLASH MESSAGE -->
         <?php if ($flash): ?>
 
             <div class="flash <?= e($flash['type']) ?>">
@@ -427,7 +404,6 @@ $flash = get_flash();
         <?php endif; ?>
 
 
-        <!-- INFORMATION NOTICE -->
         <div class="notice">
             <strong>Important:</strong>
             Database backups contain records from users, makes, models,
@@ -437,10 +413,8 @@ $flash = get_flash();
         </div>
 
 
-        <!-- BACKUP AND RECOVERY OPTIONS -->
         <div class="content-grid">
 
-            <!-- BACKUP CARD -->
             <section class="card">
 
                 <div class="card-icon">↓</div>
@@ -460,7 +434,6 @@ $flash = get_flash();
             </section>
 
 
-            <!-- RECOVERY CARD -->
             <section class="card">
 
                 <div class="card-icon">↻</div>
@@ -485,7 +458,6 @@ $flash = get_flash();
         </div>
 
 
-        <!-- RESTORE FORM -->
         <section class="card restore-card">
 
             <h2>Upload Backup File</h2>

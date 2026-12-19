@@ -121,7 +121,7 @@ $pendingNavCount = is_staff_or_admin() ? get_reservation_counts()['pending'] : 0
     </script>
 <?php endif; ?>
 
-<!-- Global themed confirmation modal (replaces native browser confirm()) -->
+<!-- confirm modal instead of browser confirm() -->
 <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border border-warning">
@@ -230,7 +230,7 @@ $pendingNavCount = is_staff_or_admin() ? get_reservation_counts()['pending'] : 0
         }
     });
 
-    // Optional submit feedback spinner (skips forms waiting for modal confirmation)
+    // loading spinner on submit unless waiting for confirm modal
     document.addEventListener('submit', function (e) {
         if (e.defaultPrevented) return;
         const btn = e.submitter;

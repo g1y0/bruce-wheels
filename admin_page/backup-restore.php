@@ -3,18 +3,15 @@
 
 require_once dirname(__DIR__) . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
     redirect('index.php');
 }
 
-// Only accept POST requests.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('admin_page/backup.php');
 }
 
-// Check CSRF token.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $submittedToken = $_POST['csrf_token'] ?? '';
 
@@ -27,13 +24,11 @@ if (
     redirect('admin_page/backup.php');
 }
 
-// Require confirmation that the current database was backed up.
 if (($_POST['backup_confirmed'] ?? '') !== '1') {
     set_flash('error', 'Please confirm that you downloaded a current backup.');
     redirect('admin_page/backup.php');
 }
 
-// Check whether a file was uploaded.
 if (
     !isset($_FILES['backup_file']) ||
     $_FILES['backup_file']['error'] !== UPLOAD_ERR_OK
@@ -44,7 +39,6 @@ if (
 
 $file = $_FILES['backup_file'];
 
-// Limit uploads to 20 MB.
 $maxFileSize = 20 * 1024 * 1024;
 
 if ($file['size'] <= 0 || $file['size'] > $maxFileSize) {
@@ -52,7 +46,6 @@ if ($file['size'] <= 0 || $file['size'] > $maxFileSize) {
     redirect('admin_page/backup.php');
 }
 
-// Check the file extension.
 $extension = strtolower(
     pathinfo($file['name'], PATHINFO_EXTENSION)
 );
@@ -68,8 +61,7 @@ if (!is_uploaded_file($file['tmp_name'])) {
 }
 
 
-// Expected tables and their exact database columns.
-// Never use table or column names supplied by the uploaded file.
+// allowlisted schema, ignore table/col names from upload
 $schema = [
 
     'users' => [
@@ -158,7 +150,6 @@ $schema = [
 ];
 
 
-// Read and decode the uploaded JSON file.
 try {
 
     $json = file_get_contents($file['tmp_name']);
@@ -183,7 +174,6 @@ try {
 }
 
 
-// Validate backup information.
 if (
     !is_array($backup) ||
     ($backup['application'] ?? null) !== 'Bruce Wheels' ||
@@ -197,7 +187,6 @@ if (
 }
 
 
-// Make sure the backup contains exactly the expected tables.
 $expectedTables = array_keys($schema);
 $uploadedTables = array_keys($backup['tables']);
 
@@ -210,7 +199,6 @@ if ($expectedTables !== $uploadedTables) {
 }
 
 
-// Validate every table and every record before changing the database.
 foreach ($schema as $table => $columns) {
 
     $rows = $backup['tables'][$table];
@@ -227,7 +215,6 @@ foreach ($schema as $table => $columns) {
             redirect('admin_page/backup.php');
         }
 
-        // Check that every record has exactly the expected columns.
         $rowColumns = array_keys($row);
 
         $expectedColumns = $columns;
@@ -240,7 +227,7 @@ foreach ($schema as $table => $columns) {
             redirect('admin_page/backup.php');
         }
 
-        // Only allow simple JSON values.
+        // reject nested objects or arrays
         foreach ($row as $value) {
 
             if (
@@ -255,20 +242,15 @@ foreach ($schema as $table => $columns) {
 }
 
 
-// Begin database restoration.
 $pdo = db();
 
 try {
 
-    // Temporarily disable foreign key checks for this connection.
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 
-    // Start a transaction so changes can be rolled back on failure.
     $pdo->beginTransaction();
 
-
-    // Delete records in child-to-parent order.
-    // DELETE is used instead of TRUNCATE so transaction rollback works.
+    // delete instead of truncate so rollback works
     $deleteOrder = [
         'sales',
         'wishlists',
@@ -286,17 +268,14 @@ try {
     }
 
 
-    // Insert records in parent-to-child order.
     foreach ($schema as $table => $columns) {
 
         $rows = $backup['tables'][$table];
 
-        // Empty tables do not need an INSERT statement.
         if (empty($rows)) {
             continue;
         }
 
-        // Build the INSERT statement using our predefined columns.
         $columnList = '`' . implode('`, `', $columns) . '`';
 
         $placeholders = implode(
@@ -311,7 +290,6 @@ try {
 
         $stmt = $pdo->prepare($sql);
 
-        // Insert each original record.
         foreach ($rows as $row) {
 
             $values = [];
@@ -325,14 +303,12 @@ try {
     }
 
 
-    // Commit only if every table was restored successfully.
     $pdo->commit();
 
     set_flash('success', 'Database successfully restored from backup.');
 
 } catch (Throwable $e) {
 
-    // Undo all database changes if restoration fails.
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
@@ -346,7 +322,6 @@ try {
 
 } finally {
 
-    // Always re-enable foreign key checks for this connection.
     try {
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
     } catch (Throwable $e) {

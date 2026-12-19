@@ -1,7 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
     redirect('index.php');
@@ -67,7 +66,6 @@ if ($export === 'reservations') {
     exit;
 }
 
-// Compute summary totals for KPI cards and table footer.
 $totalUnitsSold    = 0;
 $totalSalesRevenue = 0.0;
 foreach ($salesByMonth as $row) {
@@ -117,7 +115,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             min-height: 100vh;
         }
 
-        /* SIDEBAR */
         .sidebar {
             width: 245px;
             background: var(--sidebar);
@@ -165,7 +162,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             border-left: 3px solid var(--yellow);
         }
 
-        /* MAIN */
         .main {
             flex: 1;
             padding: 32px 36px;
@@ -206,7 +202,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             font-weight: bold;
         }
 
-        /* KPI CARDS */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -242,7 +237,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             color: var(--muted);
         }
 
-        /* REPORT CARDS */
         .report-card {
             background: var(--card);
             border: 1px solid var(--border);
@@ -419,7 +413,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <div class="logo">BRUCE <span>WHEELS.</span></div>
 
@@ -434,7 +427,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
         <a href="<?= e(url('index.php')) ?>" class="nav-link">&larr; Back to Site</a>
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <div class="topbar">
@@ -447,7 +439,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             </div>
         </div>
 
-        <!-- SUMMARY KPIS -->
         <section class="stats-grid">
             <div class="stat-card">
                 <p>Total Sale Revenue<?= $selectedYear ? ' (' . (int) $selectedYear . ')' : '' ?></p>
@@ -477,7 +468,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             </div>
         </section>
 
-        <!-- REPORT 1: SALES PER MONTH -->
         <section class="report-card">
             <div class="report-header">
                 <div>
@@ -544,7 +534,6 @@ $topReservedVehicle = $reservationsByVehicle[0] ?? null;
             </div>
         </section>
 
-        <!-- REPORT 2: RESERVATIONS PER VEHICLE -->
         <section class="report-card">
             <div class="report-header">
                 <div>

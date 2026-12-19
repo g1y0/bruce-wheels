@@ -1,7 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
     redirect('index.php');
@@ -101,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id
             ]);
 
-            // Remove selected existing photos belonging to this vehicle.
+            // remove checked photos
             $deleteIds = array_values(array_filter(array_map('intval', (array) ($_POST['delete_photos'] ?? [])), fn($v) => $v > 0));
             if (!empty($deleteIds)) {
                 $placeholders = implode(',', array_fill(0, count($deleteIds), '?'));
@@ -123,13 +122,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $delStmt->execute(array_merge([$id], $deleteIds));
             }
 
-            // Append newly uploaded photos after the current highest sort_order.
+            // append new photos after current max sort_order
             $maxOrderStmt = $pdo->prepare("SELECT COALESCE(MAX(sort_order), 0) FROM vehicle_photos WHERE vehicle_id = ?");
             $maxOrderStmt->execute([$id]);
             $nextOrder  = ((int) $maxOrderStmt->fetchColumn()) + 1;
             $savedFiles = save_vehicle_photos($pdo, $id, $validPhotos, $nextOrder, false);
 
-            // Update primary photo selection (or auto-pick first remaining photo if none is primary).
+            // set primary photo or fallback to first remaining
             $primaryId = (int) ($_POST['primary_photo_id'] ?? 0);
             $pdo->prepare("UPDATE vehicle_photos SET is_primary = 0 WHERE vehicle_id = ?")->execute([$id]);
 

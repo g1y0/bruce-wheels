@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
 
-// Strict admin-only access guard
 if (!is_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Administrator privileges required.';
     $referer = $_SERVER['HTTP_REFERER'] ?? '';
@@ -22,7 +21,6 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Handle role change submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (
         empty($_SESSION['csrf_token']) ||
@@ -64,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin.php');
     }
 
-    // Prevent removing the last remaining admin account
+    // keep at least one admin
     if ($targetUser['role'] === 'admin' && $newRole !== 'admin') {
         $adminCount = (int) $pdo->query(
             "SELECT COUNT(*) FROM users WHERE role = 'admin'"
@@ -89,7 +87,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('admin.php');
 }
 
-// Dashboard summary metrics
 $inventoryStats      = get_inventory_stats();
 $reservationCounts   = get_reservation_counts();
 $pendingReservations = get_reservations('pending');
@@ -108,7 +105,6 @@ foreach (
 
 $totalUsers = array_sum($roleCounts);
 
-// Filter & search users
 $search     = trim((string) ($_GET['q'] ?? ''));
 $roleFilter = in_array($_GET['role'] ?? '', $allowedRoles, true)
     ? (string) $_GET['role']
@@ -186,7 +182,6 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Summary Cards -->
     <div class="row g-3 mb-5">
         <div class="col-6 col-lg-3">
             <div class="card p-3 h-100">
@@ -233,7 +228,6 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Pending Reservation Requests -->
     <div class="card p-4 mb-5">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
@@ -324,7 +318,6 @@ include __DIR__ . '/includes/header.php';
         <?php endif; ?>
     </div>
 
-    <!-- User Role Management -->
     <div class="card p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>

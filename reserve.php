@@ -92,7 +92,6 @@ if ($action === 'cancel') {
     redirect($target);
 }
 
-// Default: apply for a reservation
 $vehicleId = (int) ($_POST['vehicle_id'] ?? 0);
 if ($vehicleId <= 0) {
     redirect('catalog.php');

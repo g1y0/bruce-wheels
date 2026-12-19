@@ -1,4 +1,4 @@
-// narrows down the model and variant dropdowns based on the selected make/model, then submits the form automatically whenever the sort dropdown changes.
+// filter model/variant dropdowns and auto-submit sort
 document.addEventListener("DOMContentLoaded", function () {
   var makeSelect = document.getElementById("filter-make");
   var modelSelect = document.getElementById("filter-model");
@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  // hides and disables options whose data-make or data-model does not match parentValue
+  // hide options that don't match parent selection
   function filterOptions(select, attrName, parentValue) {
     for (var i = 0; i < select.options.length; i++) {
       var option = select.options[i];
@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
       option.disabled = !matches;
     }
 
-    // reset to Any if the currently selected option became hidden.
+    // reset selection if hidden
     var chosen = select.options[select.selectedIndex];
     if (chosen && chosen.disabled) {
       select.value = "";

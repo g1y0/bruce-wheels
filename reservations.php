@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
 
-// Strict staff or admin access guard
 if (!is_staff_or_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Staff or admin privileges required.';
     $referer = $_SERVER['HTTP_REFERER'] ?? '';
@@ -124,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
             set_flash('success', 'Rejected reservation #' . $reservationId . ' for ' . $reservation['full_name'] . '.');
         } else {
-            // Cancel a confirmed reservation and release the vehicle back to available
+            // release vehicle back to available on cancel
             if ($reservation['status'] !== 'confirmed') {
                 throw new RuntimeException('Only confirmed reservations can be cancelled here.');
             }
@@ -185,7 +184,6 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Summary Cards -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
             <div class="card p-3 h-100">
@@ -217,7 +215,6 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Filter Tabs -->
     <ul class="nav nav-pills gap-2 mb-4">
         <li class="nav-item">
             <a class="nav-link <?= $statusFilter === '' ? 'active bg-warning text-dark fw-semibold' : 'text-light border border-secondary' ?>"
@@ -251,7 +248,6 @@ include __DIR__ . '/includes/header.php';
         </li>
     </ul>
 
-    <!-- Reservations Table -->
     <div class="card p-4">
         <?php if (empty($reservations)): ?>
             <p class="text-dim text-center py-4 mb-0">

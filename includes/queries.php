@@ -91,7 +91,7 @@ function search_vehicles($filters, $sort = 'newest')
         $params[':status'] = $filters['status'];
     }
 
-    // allowed sort values so user input can never inject SQL into ORDER BY.
+    // whitelist sort values to prevent sql injection
     $orderOptions = [
         'newest'     => 'v.created_at DESC, v.vehicle_id DESC',
         'price_asc'  => 'v.price ASC',

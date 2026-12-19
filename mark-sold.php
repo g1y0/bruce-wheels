@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
 
-// Role guard: redirect back and trigger the Access Denied popup
+// staff/admin only, bounce back with popup
 if (!is_staff_or_admin()) {
     $_SESSION['access_denied_popup'] = 'Access denied. Staff or admin privileges required.';
     $referer = $_SERVER['HTTP_REFERER'] ?? '';
@@ -17,7 +17,6 @@ if (!is_staff_or_admin()) {
 $pdo               = db();
 $selectedVehicleId = (int) ($_GET['vehicle_id'] ?? $_POST['vehicle_id'] ?? 0);
 
-// Fetch all unsold, active vehicles for the dropdown
 $vehStmt = $pdo->query("
     SELECT v.vehicle_id, v.vin, v.year, v.color, v.price, v.status,
            va.name AS variant, m.name AS model, mk.name AS make
@@ -30,7 +29,6 @@ $vehStmt = $pdo->query("
 ");
 $unsoldVehicles = $vehStmt->fetchAll();
 
-// Map active reservations (pending/confirmed) by vehicle_id
 $resStmt = $pdo->query("
     SELECT r.reservation_id, r.vehicle_id, r.user_id, r.status, u.full_name
     FROM reservations r
@@ -46,7 +44,6 @@ foreach ($resStmt->fetchAll() as $row) {
     }
 }
 
-// Fetch registered customers for buyer selection
 $custStmt  = $pdo->query("SELECT user_id, full_name, email FROM users WHERE role = 'customer' ORDER BY full_name ASC");
 $customers = $custStmt->fetchAll();
 

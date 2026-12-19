@@ -23,7 +23,6 @@ CREATE TABLE users (
   role           ENUM('customer', 'staff', 'admin') NOT NULL DEFAULT 'customer',
   created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  -- Helps when filtering users by their account role.
   INDEX idx_users_role (role)
 );
 
@@ -52,8 +51,6 @@ CREATE TABLE models (
   CONSTRAINT fk_models_make
     FOREIGN KEY (make_id) REFERENCES makes(make_id)
     ON UPDATE CASCADE ON DELETE RESTRICT
-    -- updates the make_id if the referenced id changes.
-    -- prevents deleting a make that still has models.
 );
 
 -- variants - store different variants/verions of each model. one variant, one model.
@@ -101,13 +98,10 @@ CREATE TABLE vehicles (
   created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
-  -- helps filter inventory by deletion status and availability.
   INDEX idx_vehicles_active_status (is_deleted, status),
 
-  -- helps with searches and sorting involving year and price.
   INDEX idx_vehicles_year_price (year, price),
 
-  -- helps retrieve recently added vehicles.
   INDEX idx_vehicles_created (created_at),
 
   CONSTRAINT fk_vehicles_variant
@@ -130,7 +124,6 @@ CREATE TABLE vehicle_photos (
   -- display order for the carousell
   sort_order  TINYINT NOT NULL DEFAULT 0,
 
-  -- helps retrieve a vehicle's photos in the correct display order.
   INDEX idx_photos_vehicle_sort (vehicle_id, is_primary, sort_order),
 
   CONSTRAINT fk_photos_vehicle
@@ -152,10 +145,8 @@ CREATE TABLE reservations (
   reserved_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
-  -- helps retrieve a customer's reservations by their status.
   INDEX idx_reservations_user_status (user_id, status),
 
-  -- helps check reservation records associated with a vehicle.
   INDEX idx_reservations_vehicle_status (vehicle_id, status),
 
   CONSTRAINT fk_reservations_customer
@@ -171,7 +162,7 @@ CREATE TABLE reservations (
   CONSTRAINT fk_reservations_handler
     FOREIGN KEY (handled_by) REFERENCES users(user_id)
     ON UPDATE CASCADE ON DELETE SET NULL
-    -- keeps the reservation if its assigned staff account is deleted, but clears the reference to that staff member.
+    -- keep reservation if staff user is deleted
 );
 
 
@@ -182,18 +173,15 @@ CREATE TABLE wishlists (
   vehicle_id  INT NOT NULL,
   added_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  -- composite pk prevents a customer from adding the same vehicle to their wishlist more than once.
   PRIMARY KEY (user_id, vehicle_id),
 
   CONSTRAINT fk_wishlists_user
     FOREIGN KEY (user_id) REFERENCES users(user_id)
     ON UPDATE CASCADE ON DELETE CASCADE,
-    -- removes wishlist entries when a user is deleted.
 
   CONSTRAINT fk_wishlists_vehicle
     FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id)
     ON UPDATE CASCADE ON DELETE CASCADE
-    -- removes wishlist entries when a vehicle is permanently deleted.
 );
 
 
@@ -208,27 +196,22 @@ CREATE TABLE sales (
   sale_price      DECIMAL(12,2) NOT NULL,
   sold_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  -- helps retrieve sales by date or customer.
   INDEX idx_sales_sold_at (sold_at),
   INDEX idx_sales_customer (customer_id),
 
-  -- each vehicle can only have one sale record.
   CONSTRAINT fk_sales_vehicle
     FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
 
-  -- keeps the customer record associated with the sale.
   CONSTRAINT fk_sales_customer
     FOREIGN KEY (customer_id) REFERENCES users(user_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
 
-  -- keeps the staff member associated with the sale.
   CONSTRAINT fk_sales_staff
     FOREIGN KEY (sold_by) REFERENCES users(user_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
 
-  -- a reservation can only be linked to one sale.
-  -- null is allowed for sales that did not originate from a reservation.
+  -- null if walk-in sale without reservation
   CONSTRAINT fk_sales_reservation
     FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id)
     ON UPDATE CASCADE ON DELETE SET NULL
