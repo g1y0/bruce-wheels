@@ -8,13 +8,15 @@ $status = $vehicle['status'];
         <?php else: ?>
             <i class="bi bi-car-front-fill"></i>
         <?php endif; ?>
-        <span class="badge badge-<?= e($status) ?> position-absolute top-0 start-0 m-2">
-            <?= e(ucfirst($status)) ?>
-        </span>
     </div>
 
     <div class="card-body d-flex flex-column">
-        <h3 class="h6 mb-1"><?= e($vehicle['make'] . ' ' . $vehicle['model']) ?></h3>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <h3 class="h6 mb-0"><?= e($vehicle['make'] . ' ' . $vehicle['model']) ?></h3>
+            <span class="status-pill status-pill-<?= e($status) ?>">
+                <?= e(ucfirst($status)) ?>
+            </span>
+        </div>
         <p class="text-dim small mb-2">
             <?= e($vehicle['variant']) ?>, <?= (int) $vehicle['year'] ?>, <?= e(ucfirst($vehicle['vehicle_condition'])) ?>
         </p>
