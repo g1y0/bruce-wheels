@@ -257,6 +257,29 @@ function get_wishlist($userId)
     return $stmt->fetchAll();
 }
 
+function is_wishlisted($userId, $vehicleId)
+{
+    $stmt = db()->prepare("SELECT 1 FROM wishlists WHERE user_id = ? AND vehicle_id = ? LIMIT 1");
+    $stmt->execute([(int) $userId, (int) $vehicleId]);
+
+    return (bool) $stmt->fetchColumn();
+}
+
+function toggle_wishlist($userId, $vehicleId)
+{
+    $stmt = db()->prepare("DELETE FROM wishlists WHERE user_id = ? AND vehicle_id = ?");
+    $stmt->execute([(int) $userId, (int) $vehicleId]);
+
+    if ($stmt->rowCount() > 0) {
+        return 'removed';
+    }
+
+    db()->prepare("INSERT IGNORE INTO wishlists (user_id, vehicle_id) VALUES (?, ?)")
+        ->execute([(int) $userId, (int) $vehicleId]);
+
+    return 'added';
+}
+
 function remove_from_wishlist($userId, $vehicleId)
 {
     $stmt = db()->prepare("DELETE FROM wishlists WHERE user_id = ? AND vehicle_id = ?");

@@ -4,6 +4,9 @@ $canMarkSold   = is_staff_or_admin() && ($vehicle['status'] ?? '') !== 'sold';
 $myReservation = is_customer()
     ? get_customer_active_reservation((int) $_SESSION['user_id'], (int) $vehicle['vehicle_id'])
     : null;
+$inWishlist    = is_customer()
+    ? is_wishlisted((int) $_SESSION['user_id'], (int) $vehicle['vehicle_id'])
+    : false;
 
 if (is_customer() && empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -56,6 +59,17 @@ if (is_customer() && empty($_SESSION['csrf_token'])) {
                 </button>
             </form>
         <?php endif; ?>
+
+        <form method="POST" action="<?= e(url('wishlist.php')) ?>">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <input type="hidden" name="action" value="toggle">
+            <input type="hidden" name="vehicle_id" value="<?= (int) $vehicle['vehicle_id'] ?>">
+            <input type="hidden" name="return_to" value="vehicle">
+            <button type="submit" class="btn btn-outline-light w-100">
+                <i class="bi <?= $inWishlist ? 'bi-heart-fill text-danger' : 'bi-heart' ?>"></i>
+                <?= $inWishlist ? 'Remove from wishlist' : 'Add to wishlist' ?>
+            </button>
+        </form>
     <?php elseif (!is_logged_in() && $isAvailable): ?>
         <a href="<?= e(url('login.php')) ?>" class="btn btn-bat w-100">
             <i class="bi bi-box-arrow-in-right"></i> Log in to reserve
@@ -78,7 +92,3 @@ if (is_customer() && empty($_SESSION['csrf_token'])) {
         <i class="bi bi-arrow-left"></i> Back to catalog
     </a>
 </div>
-
-<?php
-// TODO: wishlist actions
-?>

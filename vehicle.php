@@ -21,7 +21,6 @@ if (!$vehicle): ?>
     </div>
 <?php else:
     $photos = get_vehicle_photos($id);
-    // TODO: Wishlist
 ?>
     <div class="container py-5">
         <nav aria-label="breadcrumb" class="mb-4">

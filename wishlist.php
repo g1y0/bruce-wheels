@@ -22,7 +22,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
 
-    remove_from_wishlist($userId, $_POST['vehicle_id'] ?? 0);
+    $vehicleId = (int) ($_POST['vehicle_id'] ?? 0);
+    $action    = (string) ($_POST['action'] ?? 'remove');
+    $returnTo  = (string) ($_POST['return_to'] ?? 'wishlist');
+
+    if ($action === 'toggle') {
+        if ($vehicleId > 0 && get_vehicle($vehicleId)) {
+            $result = toggle_wishlist($userId, $vehicleId);
+            set_flash(
+                'info',
+                $result === 'added' ? 'Added to your wishlist.' : 'Removed from your wishlist.'
+            );
+        }
+
+        if ($returnTo === 'vehicle' && $vehicleId > 0) {
+            redirect('vehicle.php?id=' . $vehicleId);
+        }
+        redirect('wishlist.php');
+    }
+
+    remove_from_wishlist($userId, $vehicleId);
     set_flash('success', 'Vehicle removed from your wishlist.');
     redirect('wishlist.php');
 }
