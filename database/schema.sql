@@ -1,10 +1,10 @@
 
 
--- For local dev, uncomment the 3 lines below if needed:
 -- DROP DATABASE IF EXISTS bruce_wheels;
 -- CREATE DATABASE bruce_wheels CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE if0_43679414_bruce_wheels;
+-- USE if0_43679414_bruce_wheels;
+-- USE bruce_wheels
 
 
 
